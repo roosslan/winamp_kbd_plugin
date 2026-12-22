@@ -3,9 +3,7 @@
  *
  * Winamp Plugin to control playback via multimedia keyboards
  *
- * Copyright (C) 2003-2005, Daniel Hope
- *
- * Daniel Hope <daniel@hope.co.nz>
+ * 2003-2005, Daniel Hope <daniel@hope.co.nz>
  *
  * This program is free software and may be modified and
  * distributed under the terms of the GNU Public License.
@@ -22,8 +20,10 @@
 
 #pragma comment(lib, "comctl32.lib")
 
-int id_next = 0x9000;
-int id_prev = 0x9001;
+int id_next = 0x9000; /* Äëÿ VK_NEXT  (PgDown)		*/
+int id_prev = 0x9001; /* Äëÿ VK_PRIOR (PgUp)		*/
+int id_right= 0x9002; /* Äëÿ VK_RIGHT ('right' key) */
+int id_left = 0x9003; /* Äëÿ VK_LEFT  ('left'  key)	*/
 
 static int initialize_plugin();
 static void configure_plugin();
@@ -44,7 +44,7 @@ static BOOL bRead = FALSE;
 typedef struct tagHOOKINFO {
 	HHOOK hHook;
 	HWND hwndNotification;
-	// Other info here if needed
+	/* Other info here if needed */
 } HOOKINFO, *LPHOOKINFO;
 
 winampGeneralPurposePlugin plugin = {
@@ -62,6 +62,10 @@ typedef struct tagKEYSETTINGS {
 	BOOL next;
 	BOOL volup;
 	BOOL voldown;
+	BOOL pgdown;
+	BOOL pgup;
+	BOOL right;
+	BOOL left;
 } KEYSETTINGS;
 
 KEYSETTINGS keySettings;
@@ -76,12 +80,15 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
 
 LRESULT CALLBACK wnd_proc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
 
-	if (message == WM_HOTKEY)
-	{
+	if (message == WM_HOTKEY) {
 		if ((int)wParam == id_next)
-			SendMessage(hwnd, WM_COMMAND, 40048, 0); // APPCOMMAND_MEDIA_NEXTTRACK
+			SendMessage(hwnd, WM_COMMAND, 40048, 0); /* APPCOMMAND_MEDIA_NEXTTRACK */
 		if ((int)wParam == id_prev)
-			SendMessage(hwnd, WM_COMMAND, 40044, 0); // APPCOMMAND_MEDIA_PREVIOUSTRACK
+			SendMessage(hwnd, WM_COMMAND, 40044, 0); /* APPCOMMAND_MEDIA_PREVIOUSTRACK */
+		if ((int)wParam == id_right)
+			SendMessage(hwnd, WM_COMMAND, WINAMP_FFWD5S, 0); /* fast forwards 5 seconds */
+		if ((int)wParam == id_left)
+			SendMessage(hwnd, WM_COMMAND, WINAMP_REW5S, 0); /* rewinds 5 seconds */
 	}
 
 	if (message == uiNotifyMessage) {
@@ -89,40 +96,40 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 		int offset;
 		switch (lParam) {
 			case VK_MEDIA_NEXT_TRACK:
-				SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON5, 0); // Next
+				SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON5, 0); /* Next */
 				break;
 
 			case VK_MEDIA_PREV_TRACK:
 				if (status == 0) {
-					SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON1, 0); // Prev
+					SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON1, 0); /* Prev */
 				} else {
 					offset = (int)SendMessage(hwnd, WM_WA_IPC, 0, 105);
 					if ((status != 3) && (offset > 2000)) {
-						SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON2, 0); // Play
+						SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON2, 0); /* Play */
 					} else {
-						SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON1, 0); // Prev
+						SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON1, 0); /* Prev */
 					}
 				}
 				break;
 
 			case VK_MEDIA_STOP:
-				SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON4, 0); // Stop
+				SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON4, 0); /* Stop */
 				break;
 
 			case VK_MEDIA_PLAY_PAUSE:
 				if (status != 1) {
-					SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON2, 0); // Play
+					SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON2, 0); /* Play */
 				} else {
-					SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON3, 0); // Pause
+					SendMessage(hwnd, WM_COMMAND, WINAMP_BUTTON3, 0); /* Pause */
 				}
 				break;
 
 			case VK_VOLUME_DOWN:
-				SendMessage(hwnd, WM_COMMAND, WINAMP_VOLUMEDOWN, 0); // Volume down
+				SendMessage(hwnd, WM_COMMAND, WINAMP_VOLUMEDOWN, 0); /* Volume down */
 				break;
 
 			case VK_VOLUME_UP:
-				SendMessage(hwnd, WM_COMMAND, WINAMP_VOLUMEUP, 0); // Volume up
+				SendMessage(hwnd, WM_COMMAND, WINAMP_VOLUMEUP, 0); /* Volume up */
 				break;
 
 			default:
@@ -154,7 +161,7 @@ BOOL is_valid_key(DWORD code) {
 }
 
 LRESULT CALLBACK hook_proc(int nCode, WPARAM wParam, LPARAM lParam) {
-	// Try to read the hook infomation from our shared memory segment
+	/* Try to read the hook infomation from our shared memory segment */
 	if (bRead == FALSE) {
 		HANDLE hMem = open_memory_handle();
 		if (hMem != NULL) {
@@ -196,14 +203,14 @@ LRESULT CALLBACK hook_proc(int nCode, WPARAM wParam, LPARAM lParam) {
 }
 
 BOOL install_hook() {
-	// This function is called in the context of the original process (the hooker)
+	/* This function is called in the context of the original process (the hooker) */
 	BOOL bResult = FALSE;
 
 	EnterCriticalSection(&hookLock);
 
 	if (hHook == NULL) {
 
-		// Set the hHook within our process context
+		/* Set the hHook within our process context */
 		hHook = SetWindowsHookEx(WH_KEYBOARD_LL, hook_proc, plugin.hDllInstance, 0);
 
 		if (hHook != NULL) {
@@ -214,7 +221,7 @@ BOOL install_hook() {
 				info.hHook = hHook;
 				info.hwndNotification = plugin.hwndParent;
 
-				// Tell the target process about it too
+				/* Tell the target process about it too */
 				write_memory(hMemory, (LPBYTE)&info, sizeof(HOOKINFO));
 			}
 			notify = plugin.hwndParent;
@@ -228,7 +235,7 @@ BOOL install_hook() {
 }
 
 BOOL uninstall_hook() {
-	// This function is called in the context of the original process (the hooker)
+	/* This function is called in the context of the original process (the hooker) */
 	BOOL bResult = FALSE;
 
 	EnterCriticalSection(&hookLock);
@@ -256,7 +263,6 @@ BOOL uninstall_hook() {
 }
 
 const TCHAR *SETTINGS_KEY = _T("SOFTWARE\\sborka.dev\\Winamp keyboard control");
-const TCHAR *SETTINGS_KEY_OLD = _T("SOFTWARE\\0x9.io\\Winamp keyboard control");
 
 BOOL read_bool(HKEY hKey, LPCTSTR value, BOOL bDefault) {
 	BOOL result = bDefault;
@@ -318,16 +324,6 @@ void load_key_settings() {
 		RegCloseKey(hKey);
 		return;
 	}
-	/* One-time migration from the legacy 0x9.io key */
-	if (RegOpenKeyEx(HKEY_CURRENT_USER,
-		SETTINGS_KEY_OLD,
-		0,
-		KEY_READ,
-		&hKey) == ERROR_SUCCESS) {
-		read_key_settings(hKey);
-		RegCloseKey(hKey);
-		save_key_settings();
-	}
 }
 
 void save_key_settings() {
@@ -345,8 +341,10 @@ void save_key_settings() {
 
 int initialize_plugin() {
 
-	RegisterHotKey(plugin.hwndParent, id_next, MOD_ALT | MOD_CONTROL, VK_NEXT);
-	RegisterHotKey(plugin.hwndParent, id_prev, MOD_ALT | MOD_CONTROL, VK_PRIOR);
+	RegisterHotKey(plugin.hwndParent, id_next,  MOD_ALT | MOD_CONTROL, VK_NEXT);
+	RegisterHotKey(plugin.hwndParent, id_prev,  MOD_ALT | MOD_CONTROL, VK_PRIOR);
+	RegisterHotKey(plugin.hwndParent, id_right, MOD_ALT | MOD_CONTROL, VK_RIGHT);
+	RegisterHotKey(plugin.hwndParent, id_left,  MOD_ALT | MOD_CONTROL, VK_LEFT);
 
 	load_key_settings();
 	uiNotifyMessage = RegisterWindowMessage(_T("wakeybdnotify"));
@@ -359,7 +357,7 @@ int initialize_plugin() {
 INT_PTR CALLBACK configure_proc_about(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 	switch (uMsg) {
 		case WM_INITDIALOG:
-			create_url_control(hwnd, IDC_HOMEPAGE, _T("https://www.alabuga.dev/winamp"));
+			create_url_control(hwnd, IDC_HOMEPAGE, _T("https://www.sborka.dev/winamp"));
 			break;
 		default:
 			break;
@@ -372,6 +370,7 @@ INT_PTR CALLBACK configure_proc_settings(HWND hwnd, UINT uMsg, WPARAM wParam, LP
 	switch (uMsg) {
 		case WM_INITDIALOG:
 			CheckDlgButton(hwnd, IDC_PG, BST_CHECKED);
+			CheckDlgButton(hwnd, IDC_PFWD, BST_CHECKED);
 			CheckDlgButton(hwnd, IDC_PLAY, keySettings.play ? BST_CHECKED : BST_UNCHECKED);
 			CheckDlgButton(hwnd, IDC_STOP, keySettings.stop ? BST_CHECKED : BST_UNCHECKED);
 			CheckDlgButton(hwnd, IDC_PREV, keySettings.prev ? BST_CHECKED : BST_UNCHECKED);

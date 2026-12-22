@@ -14,8 +14,8 @@
 #include "shrmem.h"
 
 #include <tchar.h>
-const TCHAR *MEMORY_FILENAME = _T("{E75274E5-CAAD-4a4f-9CE0-EAD3146D3810}");
-const TCHAR *MEMORY_MUTEX    = _T("{E75274E5-CAAD-4a4f-9CE0-EAD3146D3810}");
+const TCHAR *MEMORY_FILENAME = _T("{ca11ab1e-DEAF-DADD-FACE-BA11ADEeCAFE}");
+const TCHAR *MEMORY_MUTEX    = _T("{ca11ab1e-DEAF-DADD-FACE-BA11ADEeCAFE}");
 
 
 VOID lock();
@@ -23,43 +23,43 @@ VOID unlock();
 
 HANDLE create_memory_handle() {
 	HANDLE result = NULL;
-//	__try {
+	__try {
 		result = CreateFileMapping(INVALID_HANDLE_VALUE,
 			NULL,
 			PAGE_READWRITE,
 			0,
 			64,
 			MEMORY_FILENAME);
-//	}
-//	__except(EXCEPTION_EXECUTE_HANDLER) {
-//		result = NULL;
-//	}
+	}
+	__except(EXCEPTION_EXECUTE_HANDLER) {
+		result = NULL;
+	}
 	return result;
 }
 
 HANDLE open_memory_handle() {
 	HANDLE result = NULL;
 
-//	__try {
+	__try {
 		result = OpenFileMapping(
 			FILE_MAP_READ | FILE_MAP_WRITE,
 			FALSE,
 			MEMORY_FILENAME);
-//	}
-//	__except(EXCEPTION_EXECUTE_HANDLER) {
-//		result = NULL;
-//	}
+	}
+	__except(EXCEPTION_EXECUTE_HANDLER) {
+		result = NULL;
+	}
 
 	return result;
 }
 
 VOID close_memory_handle(HANDLE hMemory) {
 	if (hMemory != NULL) {
-//		__try {
+		__try {
 			CloseHandle(hMemory);
-//		}
-//		__except(EXCEPTION_EXECUTE_HANDLER) {
-//		}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) {
+		}
 	}
 }
 
@@ -68,7 +68,7 @@ BOOL write_memory(HANDLE hMemory, const LPBYTE lpBuffer, const DWORD dwBufferSiz
 	LPVOID lpAddress = NULL;
 
 	if (hMemory != NULL) {
-//		__try {
+		__try {
 			lock();
 
 			lpAddress = MapViewOfFile(
@@ -83,19 +83,19 @@ BOOL write_memory(HANDLE hMemory, const LPBYTE lpBuffer, const DWORD dwBufferSiz
 				result = TRUE;
 			}
 
-//		}
-//		__except(EXCEPTION_EXECUTE_HANDLER) {
-//			result = FALSE;
-//		}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) {
+			result = FALSE;
+		}
 
-		// Unmap the file (if it was mapped)
-//		__try {
+		/* Unmap the file (if it was mapped) */
+		__try {
 			if (lpAddress != NULL) {
 				UnmapViewOfFile(lpAddress);
 			}
-//		}
-//		__except(EXCEPTION_EXECUTE_HANDLER) {
-//		}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) {
+		}
 
 		unlock();
 	}
@@ -108,7 +108,7 @@ BOOL read_memory(HANDLE hMemory, LPBYTE lpBuffer, DWORD dwBufferSize) {
 	LPVOID lpAddress = NULL;
 
 	if (hMemory != NULL) {
-//		__try {
+		__try {
 			lock();
 
 			lpAddress = MapViewOfFile(
@@ -123,19 +123,19 @@ BOOL read_memory(HANDLE hMemory, LPBYTE lpBuffer, DWORD dwBufferSize) {
 				result = TRUE;
 			}
 
-//		}
-//		__except(EXCEPTION_EXECUTE_HANDLER) {
-//			result = FALSE;
-//		}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) {
+			result = FALSE;
+		}
 
-		// Unmap the file (if it was mapped)
-//		__try {
+		/* Unmap the file (if it was mapped) */
+		__try {
 			if (lpAddress != NULL) {
 				UnmapViewOfFile(lpAddress);
 			}
-//		}
-//		__except(EXCEPTION_EXECUTE_HANDLER) {
-//		}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) {
+		}
 
 		unlock();
 	}

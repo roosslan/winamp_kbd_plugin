@@ -414,11 +414,11 @@
  *  or control pressed
  *  (for the exact functions of each, just try it out)
  */
-#define WINAMP_BUTTON1                  40044
-#define WINAMP_BUTTON2                  40045
-#define WINAMP_BUTTON3                  40046
-#define WINAMP_BUTTON4                  40047
-#define WINAMP_BUTTON5                  40048
+#define WINAMP_BUTTON1                  40044 /* Prev */
+#define WINAMP_BUTTON2                  40045 /* Play */
+#define WINAMP_BUTTON3                  40046 /* Pause */
+#define WINAMP_BUTTON4                  40047 /* Stop */
+#define WINAMP_BUTTON5                  40048 /* Next */
 #define WINAMP_BUTTON1_SHIFT            40144
 #define WINAMP_BUTTON2_SHIFT            40145
 #define WINAMP_BUTTON3_SHIFT            40146
