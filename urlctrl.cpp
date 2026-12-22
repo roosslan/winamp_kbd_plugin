@@ -67,7 +67,7 @@ static VOID paint_url_control(HWND hwnd, URLDETAILS *details) {
 	TCHAR szWindowText[MAX_URL_LENGTH];
 	UINT uFormat;
 
-	// Get the text positioning from the control
+	/* Get the text positioning from the control */
 	uFormat = DT_SINGLELINE;
 	if ((dwStyle & SS_CENTER) == SS_CENTER) {
 		uFormat |= DT_CENTER;
@@ -79,7 +79,7 @@ static VOID paint_url_control(HWND hwnd, URLDETAILS *details) {
 		uFormat |= DT_VCENTER;
 	}
 
-	// Begin painting
+	/* Begin  */
 	GetClientRect(hwnd, &rect);
 	hdc = BeginPaint(hwnd, &ps);
 
@@ -93,20 +93,20 @@ static VOID paint_url_control(HWND hwnd, URLDETAILS *details) {
 		/* NOTE: hf is a shared stock object, must NOT be deleted */
 	}
 
-	// Choose the underlined font, blue colour, transparent background
+	/* Choose the underlined font, blue colour, transparent background */
 	hPrevObj = SelectObject(hdc, details->hFont);
 	SetTextColor(hdc, RGB(0, 0, 255));
 	iPrevBkMode = SetBkMode(hdc, TRANSPARENT);
 
-	// And draw
+	/* And draw */
 	GetWindowText(hwnd, szWindowText, MAX_URL_LENGTH);
 	DrawText(hdc, szWindowText, -1, &rect, uFormat);
 
-	// Restore the old GDI object & background mode
+	/* Restore the old GDI object & background mode */
 	SelectObject(hdc, hPrevObj);
 	SetBkMode(hdc, iPrevBkMode);
 
-	// Finish painting
+	/* Finish painting */
 	EndPaint(hwnd, &ps);
 }
 
@@ -128,7 +128,7 @@ static LRESULT CALLBACK url_control_proc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
 
 	switch(uMsg) {
 		case WM_NCDESTROY:
-			// Clean up
+			/* Clean up */
 			/* NOTE: hCursor is a shared system cursor (IDC_HAND), must NOT be destroyed */
 			details->hCursor = NULL;
 			if (details->hFont != NULL) {
@@ -140,7 +140,7 @@ static LRESULT CALLBACK url_control_proc(HWND hwnd, UINT uMsg, WPARAM wParam, LP
 		case WM_SETCURSOR:
 			if (details->hCursor == NULL) {
 				details->hCursor = LoadCursor(NULL, IDC_HAND);
-				//details->hCursor = LoadCursor(NULL, IDC_WAIT);
+				// details->hCursor = LoadCursor(NULL, IDC_WAIT);
 			}
 			SetCursor(details->hCursor);
 			return TRUE;
